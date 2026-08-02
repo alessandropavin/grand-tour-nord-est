@@ -105,99 +105,173 @@ export default function ChatBot({ tour, tappaN }: ChatBotProps) {
     suggestedQuestions[tappaN as keyof typeof suggestedQuestions] ||
     suggestedQuestions.monaco
 
+  // Only surface suggestion chips before the traveler has asked anything,
+  // to keep the input area calm once the conversation is underway.
+  const showSuggestions = messages.length <= 1 && !isLoading
+
   return (
-    <div className="flex flex-col h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">{tour.icon} {tour.title}</h1>
-            <p className="text-blue-100 text-sm">Assistente di viaggio con Claude AI</p>
+    <div className="flex h-screen flex-col bg-cream text-ink">
+      {/* ---------- Header ---------- */}
+      <header className="z-10 shrink-0 bg-brand-800 text-cream shadow-card">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cream/10 text-2xl ring-1 ring-inset ring-cream/15"
+              aria-hidden="true"
+            >
+              {tour.icon}
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate font-serif text-xl font-semibold tracking-tight">
+                {tour.title}
+              </h1>
+              <p className="flex items-center gap-1.5 text-xs text-cream/70">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-brand-300"
+                  aria-hidden="true"
+                />
+                Assistente di viaggio · Claude AI
+              </p>
+            </div>
           </div>
           <Link
             href="/"
-            className="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg transition-colors text-sm font-semibold"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-cream/15 bg-cream/5 px-3.5 py-2 text-sm font-semibold text-cream transition-colors hover:bg-cream/15"
           >
-            ← Torna a Home
+            <span aria-hidden="true">←</span>
+            <span className="hidden sm:inline">Tappe</span>
           </Link>
+        </div>
+      </header>
+
+      {/* ---------- Messages ---------- */}
+      <div
+        className="flex-1 overflow-y-auto bg-paper scrollbar-hide"
+        role="log"
+        aria-live="polite"
+        aria-label="Conversazione con l'assistente"
+      >
+        <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
+          {messages.map((message) => {
+            const isUser = message.role === 'user'
+            return (
+              <div
+                key={message.id}
+                className={`flex animate-fade-up items-end gap-2.5 ${
+                  isUser ? 'flex-row-reverse' : 'flex-row'
+                }`}
+              >
+                {!isUser && (
+                  <span
+                    className="mb-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-base ring-1 ring-inset ring-brand-200"
+                    aria-hidden="true"
+                  >
+                    {tour.icon}
+                  </span>
+                )}
+                <div
+                  className={`max-w-[80%] px-4 py-3 shadow-soft sm:max-w-md ${
+                    isUser
+                      ? 'rounded-2xl rounded-br-sm bg-brand-700 text-cream'
+                      : 'rounded-2xl rounded-bl-sm border border-sand-200 bg-white text-ink'
+                  }`}
+                >
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed md:text-[0.95rem]">
+                    {message.content}
+                  </p>
+                  <span
+                    className={`mt-1.5 block text-[0.7rem] ${
+                      isUser ? 'text-cream/60' : 'text-sand-500'
+                    }`}
+                  >
+                    {message.timestamp.toLocaleTimeString('it-IT', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                </div>
+              </div>
+            )
+          })}
+
+          {isLoading && (
+            <div className="flex items-end gap-2.5">
+              <span
+                className="mb-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-base ring-1 ring-inset ring-brand-200"
+                aria-hidden="true"
+              >
+                {tour.icon}
+              </span>
+              <div className="rounded-2xl rounded-bl-sm border border-sand-200 bg-white px-4 py-3.5 shadow-soft">
+                <span className="sr-only">L&apos;assistente sta scrivendo…</span>
+                <div className="flex gap-1.5" aria-hidden="true">
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-sand-400" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-sand-400 delay-100" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-sand-400 delay-200" />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div ref={messagesEndRef} />
         </div>
       </div>
 
-      {/* Chat Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-hide">
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={`flex ${
-              message.role === 'user' ? 'justify-end' : 'justify-start'
-            }`}
-          >
-            <div
-              className={`max-w-xs lg:max-w-md xl:max-w-lg px-4 py-3 rounded-lg ${
-                message.role === 'user'
-                  ? 'bg-blue-600 text-white rounded-br-none'
-                  : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none shadow-sm'
-              }`}
-            >
-              <p className="text-sm md:text-base leading-relaxed whitespace-pre-wrap">
-                {message.content}
+      {/* ---------- Composer ---------- */}
+      <div className="shrink-0 border-t border-sand-200 bg-white">
+        <div className="mx-auto max-w-3xl px-4 py-3.5 sm:px-6">
+          {showSuggestions && (
+            <div className="mb-3">
+              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-sand-500">
+                Domande frequenti
               </p>
-              <span className="text-xs mt-1 block opacity-70">
-                {message.timestamp.toLocaleTimeString('it-IT', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </span>
-            </div>
-          </div>
-        ))}
-
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="bg-white border border-gray-200 rounded-lg rounded-bl-none px-4 py-3">
-              <div className="flex space-x-2">
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-100"></div>
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-200"></div>
+              <div className="flex flex-wrap gap-2">
+                {questions.map((question, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setInput(question)}
+                    className="rounded-full border border-sand-200 bg-sand-50 px-3.5 py-1.5 text-left text-sm text-brand-800 transition-colors hover:border-brand-200 hover:bg-brand-50"
+                  >
+                    {question}
+                  </button>
+                ))}
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Input Form */}
-      <div className="bg-white border-t border-gray-200 p-4 shadow-lg">
-        <form onSubmit={handleSendMessage} className="flex gap-2">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Fammi una domanda su questa tappa..."
-            className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            disabled={isLoading}
-          />
-          <button
-            type="submit"
-            disabled={isLoading || !input.trim()}
-            className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold px-6 py-3 rounded-lg transition-colors"
-          >
-            {isLoading ? '...' : 'Invia'}
-          </button>
-        </form>
-
-        {/* Quick suggestions */}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {questions.map((question, idx) => (
+          <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+            <label htmlFor="chat-input" className="sr-only">
+              Scrivi la tua domanda su {tour.title}
+            </label>
+            <input
+              id="chat-input"
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Fammi una domanda su questa tappa…"
+              autoComplete="off"
+              className="flex-1 rounded-xl border border-sand-300 bg-cream px-4 py-3 text-sm text-ink placeholder:text-sand-500 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:opacity-60"
+              disabled={isLoading}
+            />
             <button
-              key={idx}
-              onClick={() => setInput(question)}
-              className="text-sm px-3 py-1 bg-blue-100 text-blue-700 rounded-full hover:bg-blue-200 transition-colors"
+              type="submit"
+              disabled={isLoading || !input.trim()}
+              aria-label="Invia messaggio"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-700 px-4 py-3 text-sm font-semibold text-cream transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-sand-300 disabled:text-sand-500"
             >
-              {question.substring(0, 40)}...
+              <span className="hidden sm:inline">Invia</span>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                className="h-4 w-4"
+                aria-hidden="true"
+              >
+                <path d="M3.105 2.288a.75.75 0 00-.826.95l1.414 4.926A1.5 1.5 0 005.135 9.25h6.115a.75.75 0 010 1.5H5.135a1.5 1.5 0 00-1.442 1.086l-1.414 4.926a.75.75 0 00.826.95 28.897 28.897 0 0015.293-7.155.75.75 0 000-1.114A28.897 28.897 0 003.105 2.288z" />
+              </svg>
             </button>
-          ))}
+          </form>
         </div>
       </div>
     </div>

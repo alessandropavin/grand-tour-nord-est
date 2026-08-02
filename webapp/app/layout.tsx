@@ -21,7 +21,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="it">
-      <body className="bg-gray-50">{children}</body>
+      <body className="bg-cream text-ink antialiased">
+        <a href="#main" className="skip-link">
+          Vai al contenuto
+        </a>
+        {children}
+      </body>
     </html>
   )
 }
